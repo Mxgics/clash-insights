@@ -1,0 +1,17 @@
+{
+  "permissions": {
+    "deny": [
+      "Read(**/bin/**)",
+      "Read(**/obj/**)",
+      "Read(**/node_modules/**)",
+      "Read(**/dist/**)",
+      "Read(./tmp/**)",
+      "Read(**/TestResults/**)",
+      "Read(**/test-results/**)",
+      "Read(./work/**)",
+      "Read(./backups/**)",
+      "Read(./.env*)",
+      "Read(**/appsettings.Local.json)"
+    ]
+  }
+}
