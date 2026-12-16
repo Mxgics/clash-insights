@@ -18,3 +18,7 @@ backups
 work
 **/test-results
 **/playwright-report
+.omc
+.omx
+.claude
+tmp

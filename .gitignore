@@ -16,3 +16,9 @@ backups/
 work/
 **/test-results/
 **/playwright-report/
+/.codex/
+.omc/
+.omx/
+.claude/settings.local.json
+tmp/
+**/TestResults/
