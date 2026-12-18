@@ -102,3 +102,9 @@ Publication completed on 2026-09-25 through passing pull requests into `develop`
 - Every lock entry resolves from registry.npmjs.org with an integrity hash. `npm ci` installed cleanly; 7 test files and 12 frontend tests passed; the production build completed.
 - `ng serve --host 127.0.0.1` on the patched vite returned HTTP 200 with `<app-root>`, then was stopped.
 - `npm audit` no longer lists vite. Moderate development-only findings for `@angular/build`, `@angular/cli`, `css-what` and `semver` remain for a separate update.
+
+## Angular 22.3 update — 2026-12-18
+
+- Framework packages and `@angular/compiler-cli` are now 22.3.4; `@angular/build` and `@angular/cli` are 22.3.2. The vite override was removed: `@angular/build` now pins vite 8.3.8 (`npm ls vite`). `css-what` is 8.1.0.
+- `npm audit` found 0 vulnerabilities. Every lock entry resolves from registry.npmjs.org with an integrity hash.
+- `npm ci` installed cleanly; 7 test files and 12 frontend tests passed; the production build completed. `ng serve --host 127.0.0.1` returned HTTP 200 with `<app-root>`, then was stopped.

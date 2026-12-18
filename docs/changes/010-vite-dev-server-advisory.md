@@ -15,3 +15,5 @@ Verification: `npm ls vite` shows 8.3.8 everywhere; all lock entries resolve fro
 Limits: four moderate development-only audit findings remain (`@angular/build`, `@angular/cli`, `css-what`, `semver`) and are out of scope here. Browser end-to-end tests run in CI.
 
 Recovery: remove the override when an `@angular/build` release pins vite >= 8.3.7, then regenerate the lock. To revert, drop the `overrides` block and run `npm install`, accepting the vulnerable range.
+
+Superseded: change 011 (Angular 22.3) removed this override; `@angular/build` 22.3.2 pins vite 8.3.8.
