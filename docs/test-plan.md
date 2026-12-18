@@ -95,3 +95,10 @@ Publication completed on 2026-09-25 through passing pull requests into `develop`
 - The third successful verification removed exactly the oldest matching verified dump. A fourth verified run after the concurrency guard was added again kept exactly two matching dumps, retained the non-prunable lock file, and left no `clash_restore_*` verification databases. No unverified or unrelated file was eligible for pruning.
 - The established regressions also passed with Docker available: `scripts/Test-Local.ps1` passed all 29 backend tests including isolated PostgreSQL integration, and `scripts/Test-Backup.ps1` restored a fresh dump and matched the same 2,322-snapshot count and time range.
 - Windows Task Scheduler instructions are documented but no task was created. The ignored test dumps are local verification artifacts, not an off-device backup.
+
+## Vite dev-server advisory override — 2026-12-18
+
+- Dependabot alert 32 (GHSA-p4f5-76q4-ffq7) flagged vite 8.3.5. An npm override now resolves vite 8.3.8 for `@angular/build`, `@vitejs/plugin-basic-ssl`, `vitest` and `@vitest/mocker` (`npm ls vite`).
+- Every lock entry resolves from registry.npmjs.org with an integrity hash. `npm ci` installed cleanly; 7 test files and 12 frontend tests passed; the production build completed.
+- `ng serve --host 127.0.0.1` on the patched vite returned HTTP 200 with `<app-root>`, then was stopped.
+- `npm audit` no longer lists vite. Moderate development-only findings for `@angular/build`, `@angular/cli`, `css-what` and `semver` remain for a separate update.
