@@ -108,3 +108,9 @@ Publication completed on 2026-09-25 through passing pull requests into `develop`
 - Framework packages and `@angular/compiler-cli` are now 22.3.4; `@angular/build` and `@angular/cli` are 22.3.2. The vite override was removed: `@angular/build` now pins vite 8.3.8 (`npm ls vite`). `css-what` is 8.1.0.
 - `npm audit` found 0 vulnerabilities. Every lock entry resolves from registry.npmjs.org with an integrity hash.
 - `npm ci` installed cleanly; 7 test files and 12 frontend tests passed; the production build completed. `ng serve --host 127.0.0.1` returned HTTP 200 with `<app-root>`, then was stopped.
+
+## War finaliser - 2026-12-31
+
+- 41 backend tests passed with only PersistentHistoryAndCollectorRecovery excluded. Coverage includes scheduling, latest observations, missing data, incomplete capture and Demo isolation.
+- 13 Angular tests passed across seven files. Production build passed.
+- Docker Desktop engine pipe unavailable. The isolated PostgreSQL test (including new retained war and allowlist assertions) and host-backed Playwright checks remain unverified locally. No Live requests were made.

@@ -76,25 +76,38 @@ public sealed class Collector(IServiceScopeFactory scopes, IOptions<TrackingOpti
         var client = services.GetRequiredService<ClashClient>();
         var config = services.GetRequiredService<IConfiguration>();
         if (string.IsNullOrWhiteSpace(config["Clash:ApiToken"])) { status.Message = "Live collection paused · API token not configured"; return null; }
+        var interval = TimeSpan.FromMinutes(settings.IntervalMinutes);
+        TimeSpan WaitUntil(DateTimeOffset due) =>
+            TimeSpan.FromSeconds(Math.Clamp((due - DateTimeOffset.UtcNow).TotalSeconds, 30, interval.TotalSeconds));
         var global = await db.Schedules.FindAsync(["global"], ct);
         if (global is not null && global.NextEligibleAt > DateTimeOffset.UtcNow) {
             status.Message = "Rate limited · waiting for persisted retry time";
-            return global.NextEligibleAt - DateTimeOffset.UtcNow;
+            return WaitUntil(global.NextEligibleAt);
         }
         var targets = settings.PlayerTags.Select(t => (Kind: "player", Tag: Tags.Normalize(t), Route: "players/" + Uri.EscapeDataString(Tags.Normalize(t))))
             .Concat(settings.ClanTags.SelectMany(t => new[] { (Kind: "clan", Tag: Tags.Normalize(t), Route: "clans/" + Uri.EscapeDataString(Tags.Normalize(t))),
                 (Kind: "war", Tag: Tags.Normalize(t), Route: "clans/" + Uri.EscapeDataString(Tags.Normalize(t)) + "/currentwar") })).Distinct().ToArray();
         if (targets.Length == 0) { status.Message = "No tracked tags · update local configuration"; return null; }
+        var earliest = DateTimeOffset.MaxValue;
         var failures = 0;
         foreach (var target in targets) {
             var id = target.Kind + ":" + target.Tag;
             var schedule = await db.Schedules.FindAsync([id], ct);
-            if (schedule is not null && schedule.NextEligibleAt > DateTimeOffset.UtcNow) continue;
+            if (schedule is not null && schedule.NextEligibleAt > DateTimeOffset.UtcNow) {
+                if (schedule.NextEligibleAt < earliest) earliest = schedule.NextEligibleAt;
+                continue;
+            }
             var result = await client.Fetch(target.Route, ct);
             var now = DateTimeOffset.UtcNow;
             db.Attempts.Add(new() { Kind = target.Kind, Tag = target.Tag, At = now, Status = result.Status });
             if (schedule is null) { schedule = new Schedule { Id = id }; db.Schedules.Add(schedule); }
             schedule.NextEligibleAt = now.AddMinutes(settings.IntervalMinutes);
+            if (target.Kind == "war" && result.Json is not null) {
+                using var document = JsonDocument.Parse(result.Json);
+                var war = document.RootElement;
+                var end = war.TryGetProperty("endTime", out var time) && time.ValueKind == JsonValueKind.String ? time.GetString() : null;
+                schedule.NextEligibleAt = WarTiming.Next(war.GetProperty("state").GetString()!, end, now, schedule.NextEligibleAt);
+            }
             if (result.RetryAfter is {} retry) {
                 global ??= new Schedule { Id = "global" };
                 if (db.Entry(global).State == EntityState.Detached) db.Schedules.Add(global);
@@ -104,10 +117,14 @@ public sealed class Collector(IServiceScopeFactory scopes, IOptions<TrackingOpti
             if (result.Json is not null) db.Snapshots.Add(new() { Kind = target.Kind, Tag = target.Tag, ObservedAt = now, Json = result.Json });
             else failures++;
             await db.SaveChangesAsync(ct);
-            if (result.RetryAfter is { } delay) { status.Message = "Rate limited · collection deferred"; return delay > TimeSpan.FromMinutes(settings.IntervalMinutes) ? delay : TimeSpan.FromMinutes(settings.IntervalMinutes); }
+            if (result.RetryAfter is not null) {
+                status.Message = "Rate limited · collection deferred";
+                return WaitUntil(global!.NextEligibleAt);
+            }
+            if (schedule.NextEligibleAt < earliest) earliest = schedule.NextEligibleAt;
             await Task.Delay(settings.RequestSpacingMilliseconds, ct);
         }
         status.Message = failures == 0 ? "Collection complete" : "Collection completed with unavailable data";
-        return null;
+        return WaitUntil(earliest);
     }
 }

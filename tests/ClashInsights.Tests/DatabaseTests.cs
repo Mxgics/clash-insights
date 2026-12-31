@@ -26,8 +26,14 @@ public class DatabaseTests {
     db.Snapshots.Add(new(){Source="Live",Kind="player",Tag="#P0Y28",ObservedAt=now.AddDays(-80),Json="{\"name\":\"Older player\",\"trophies\":120}"});
     for(int i=0;i<30240;i++)db.Snapshots.Add(new(){Source="Live",Kind="player",Tag="#P0Y29",ObservedAt=now.AddSeconds(-i),Json="{\"name\":\"Recent player\",\"trophies\":200}"});
     db.Snapshots.Add(new(){Source="Live",Kind="player",Tag="#P0Y2L",ObservedAt=now.AddDays(-100),Json="{\"name\":\"Expired\"}"});
+    foreach (var (days, start, state) in new[] { (100,"expired","warEnded"), (4,"first","inWar"), (3,"first","warEnded"), (1,"second","inWar") })
+        db.Snapshots.Add(new(){Kind="war",Tag="#Q0Y28",ObservedAt=now.AddDays(-days),
+            Json=JsonSerializer.Serialize(new { state, preparationStartTime=start })});
     await db.SaveChangesAsync();
     var summary=await Queries.Summary(db,new(){Mode="Live"},"test",default);
+    var war=Assert.Single(summary.Wars);
+    Assert.NotNull(war.Current);
+    Assert.Equal("Final",Assert.Single(war.Recent).Status);
     Assert.Contains(summary.Players,p=>p.Tag=="#P0Y28");
     Assert.Single((await Queries.History(db,"Live","#P0Y28",90,default))!);
     Assert.Empty((await Queries.History(db,"Live","#P0Y28",7,default))!);
@@ -36,6 +42,7 @@ public class DatabaseTests {
     Assert.DoesNotContain(publicSummary.Players,player=>player.Tag=="#P0Y28");
     Assert.Contains(publicSummary.Players,player=>player.Tag=="#P0Y29");
     Assert.Empty(publicSummary.Attempts);
+    Assert.Empty(publicSummary.Wars);
     Assert.Null(await Queries.History(db,"Live","#P0Y28",90,default,["#P0Y29"]));
    }
    // PostgreSQL ownership spans independent connections.

@@ -42,6 +42,14 @@ export interface Clan {
   warWinStreak?: number | null;
   warLeague?: string | null;
 }
+export interface AttackReport {
+  opponent: string;
+  observedAt: string;
+  status: 'Current' | 'Final' | 'Incomplete capture';
+  attacksPerMember: number | null;
+  remaining: number | null;
+  members: { tag: string; name: string; used: number; remaining: number }[] | null;
+}
 export interface Dashboard {
   mode: string;
   collectorStatus: string;
@@ -57,6 +65,8 @@ export interface Dashboard {
     opponentStars: number | null;
     attacks: number | null;
     teamSize: number | null;
+    current: AttackReport | null;
+    recent: AttackReport[];
     observedAt: string;
   }[];
   attempts: { id: number; at: string; kind: string; tag: string; status: string }[];

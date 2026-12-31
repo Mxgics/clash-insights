@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting, HttpTestingController } from '@angular/common/http/testing';
 import { Overview } from './overview.component';
-describe('Overview failure', () => {
+describe('Overview', () => {
   it('shows an actionable error without fixture fallback', async () => {
     TestBed.configureTestingModule({
       providers: [provideHttpClient(), provideHttpClientTesting()],
@@ -38,5 +38,43 @@ describe('Overview failure', () => {
     const original = clan.members.map((member) => member.tag);
     expect(fixture.componentInstance.members(clan)[0].name).toBe('High');
     expect(clan.members.map((member) => member.tag)).toEqual(original);
+  });
+
+  it('distinguishes remaining, missed and unavailable attacks', async () => {
+    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+    const fixture = TestBed.createComponent(Overview);
+    fixture.componentInstance.section.set('Wars');
+    fixture.detectChanges();
+    TestBed.tick();
+    await Promise.resolve();
+    const http = TestBed.inject(HttpTestingController);
+    http.expectOne('/api/session').flush({ authenticated: false, name: null, loginAvailable: false });
+    TestBed.tick();
+    await Promise.resolve();
+    const report = {
+      opponent: 'Guard', observedAt: '2026-12-30T10:00:00Z', attacksPerMember: 2, remaining: 1,
+      members: [{ tag: '#ABC', name: 'Ember', used: 1, remaining: 1 }],
+    };
+    http.expectOne('/api/public/dashboard').flush({
+      mode: 'Demo', intervalMinutes: 60, players: [], clans: [], attempts: [],
+      wars: [{
+        tag: '#XYZ', state: 'inWar', opponent: 'Wolves', observedAt: new Date().toISOString(),
+        current: { ...report, status: 'Current' },
+        recent: [
+          { ...report, status: 'Final' },
+          { ...report, observedAt: '2026-12-28T10:00:00Z', status: 'Final', members: null, remaining: null },
+          { ...report, observedAt: '2026-12-26T10:00:00Z', status: 'Incomplete capture' },
+        ],
+      }],
+    });
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const text = fixture.nativeElement.textContent;
+    expect(text).toContain('Remaining attacks · 1');
+    expect(text).toContain('Ember · 1 remaining');
+    expect(text).toContain('Ember · 1 missed');
+    expect(text).toContain('Missed attacks · Unavailable');
+    expect(text).toContain('Incomplete capture');
+    expect(text.match(/Ember · 1 missed/g)).toHaveLength(1);
   });
 });
