@@ -32,6 +32,11 @@ export interface Clan {
     received?: number | null;
     league?: string | null;
     rank?: number | null;
+    activity?: {
+      lastActiveAt: string | null;
+      signals: string[];
+      status: 'Active' | 'Quiet' | 'Inactive' | 'Joined recently' | 'Unavailable';
+    };
   }[];
   joined: string[];
   left: string[];

@@ -29,12 +29,23 @@ public class DatabaseTests {
     foreach (var (days, start, state) in new[] { (100,"expired","warEnded"), (4,"first","inWar"), (3,"first","warEnded"), (1,"second","inWar") })
         db.Snapshots.Add(new(){Kind="war",Tag="#Q0Y28",ObservedAt=now.AddDays(-days),
             Json=JsonSerializer.Serialize(new { state, preparationStartTime=start })});
+    foreach (var hour in new[] { -4,-3,-2,-1 }) {
+        db.Snapshots.Add(new(){Kind="clan",Tag="#Q0Y29",ObservedAt=now.AddHours(hour),
+            Json=JsonSerializer.Serialize(new { memberList=new[] { new { tag="#P0Y2Q", donations=hour==-4 ? 1 : 2 } } })});
+        db.Snapshots.Add(new(){Kind="player",Tag="#P0Y2Q",ObservedAt=now.AddHours(hour),
+            Json=JsonSerializer.Serialize(new { warStars=hour==-1 ? 2 : 1 })});
+    }
     // A private player whose tag equals a public clan tag must not be admitted by the clan allowlist.
     db.Snapshots.Add(new(){Kind="player",Tag="#Q0Y29",ObservedAt=now,Json="{\"name\":\"Private collision\",\"warStars\":9}"});
     await db.SaveChangesAsync();
     var clanOnly=await Queries.Summary(db,new(){Mode="Live"},"public",default,new([],["#Q0Y29"]),false);
     Assert.Empty(clanOnly.Players);
+    var activity=Assert.Single(Assert.Single(clanOnly.Clans).Members).Activity;
+    Assert.Equal(["donations"],activity.Signals);
+    Assert.Equal("Active",activity.Status);
+    Assert.Equal(now.AddHours(-3).ToUnixTimeSeconds(),activity.LastActiveAt!.Value.ToUnixTimeSeconds());
     var summary=await Queries.Summary(db,new(){Mode="Live"},"test",default);
+    Assert.Equal(["warStars"],Assert.Single(Assert.Single(summary.Clans).Members).Activity.Signals);
     var war=Assert.Single(summary.Wars);
     Assert.NotNull(war.Current);
     // Summary does not age-filter; the Live purge removes rows past retention.
@@ -50,6 +61,10 @@ public class DatabaseTests {
     Assert.Empty(publicSummary.Attempts);
     Assert.Empty(publicSummary.Wars);
     Assert.Null(await Queries.History(db,"Live","#P0Y28",90,default,["#P0Y29"]));
+    await DemoData.Seed(db);
+    var demo=await Queries.Summary(db,new(){Mode="Demo"},"test",default);
+    Assert.Equal(["Active","Inactive","Joined recently","Quiet","Unavailable"],
+        Assert.Single(demo.Clans).Members.Select(m=>m.Activity.Status).Distinct().Order(StringComparer.Ordinal));
    }
    // PostgreSQL ownership spans independent connections.
    await using(var a=new NpgsqlConnection(testConnection))await using(var b=new NpgsqlConnection(testConnection)) {

@@ -19,6 +19,14 @@ export class Overview {
   readonly selectedTag = signal('');
   readonly memberSearch = signal('');
   readonly memberSort = signal('rank');
+  readonly memberActivity = signal('all');
+  relativeTime(at: string) {
+    const minutes = Math.floor((Date.now() - Date.parse(at)) / 60000);
+    if (minutes < 1) return 'Just now';
+    if (minutes < 60) return minutes + 'm ago';
+    if (minutes < 1440) return Math.floor(minutes / 60) + 'h ago';
+    return Math.floor(minutes / 1440) + 'd ago';
+  }
   readonly data = computed(() =>
     this.service.data.hasValue() ? this.service.data.value() : undefined,
   );
@@ -50,7 +58,10 @@ export class Overview {
     const preview = this.section() === 'Overview';
     const query = preview ? '' : this.memberSearch().trim().toLowerCase();
     const sort = preview ? 'donations' : this.memberSort();
-    const members = [...clan.members].filter((m) => !query || (m.name + ' ' + m.tag).toLowerCase().includes(query));
+    const activity = preview ? 'all' : this.memberActivity();
+    const members = clan.members.filter((m) =>
+      (activity === 'all' || m.activity?.status === 'Inactive' || (activity === 'quiet' && m.activity?.status === 'Quiet')) &&
+      (!query || (m.name + ' ' + m.tag).toLowerCase().includes(query)));
     members.sort((a, b) => {
       if (sort === 'name') return a.name.localeCompare(b.name);
       if (sort === 'rank') return (a.rank ?? Infinity) - (b.rank ?? Infinity) || a.name.localeCompare(b.name);

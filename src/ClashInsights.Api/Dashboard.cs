@@ -2,7 +2,9 @@ using System.Text.Json;
 namespace ClashInsights.Api;
 public sealed record HistoryPoint(DateTimeOffset At, int? Trophies, int? Donations);
 public sealed record PlayerView(string Tag, string Name, int? TownHall, int? Trophies, int? Donations, int? Received, int? TrophyChange, DateTimeOffset ObservedAt, HistoryPoint[] History, string? League, int? BestTrophies, int? BuilderBaseTrophies, int? WarStars);
-public sealed record MemberView(string Tag, string Name, string Role, int? Trophies, int? Donations, int? TownHall, int? Received, string? League, int? Rank);
+public sealed record MemberView(string Tag, string Name, string Role, int? Trophies, int? Donations, int? TownHall, int? Received, string? League, int? Rank) {
+    public ActivityEstimate Activity { get; init; } = new(null, [], "Unavailable");
+}
 public sealed record ClanView(string Tag, string Name, int? Level, int? Points, DateTimeOffset ObservedAt, MemberView[] Members, string[] Joined, string[] Left, bool RosterAvailable, bool RosterComparisonAvailable, bool? WarLogPublic, int? WarWins, int? WarWinStreak, string? WarLeague);
 public sealed record MemberAttacks(string Tag, string Name, int Used, int Remaining);
 public sealed record AttackReport(string Opponent, DateTimeOffset ObservedAt, string Status, int? AttacksPerMember, MemberAttacks[]? Members) {
