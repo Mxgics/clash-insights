@@ -3,10 +3,13 @@ using System.Text.Json;
 namespace ClashInsights.Api;
 public static class Queries {
  private sealed record ActivityRow(string Kind, string Tag, DateTimeOffset ObservedAt, string? Payload);
- public static async Task<DashboardView> Summary(InsightDb db, TrackingOptions options, string status, CancellationToken ct, IReadOnlyCollection<string>? allowedTags=null, bool includeAttempts=true) {
-  var normalized=allowedTags?.Select(Tags.Normalize).Distinct(StringComparer.Ordinal).ToArray();
+ public sealed record PublicScope(IReadOnlyCollection<string> PlayerTags, IReadOnlyCollection<string> ClanTags);
+ public static async Task<DashboardView> Summary(InsightDb db, TrackingOptions options, string status, CancellationToken ct, PublicScope? scope=null, bool includeAttempts=true) {
+  // Player and clan tags are separate namespaces: a public clan tag must never admit a private player with the same tag.
+  var playerTags=scope?.PlayerTags.Select(Tags.Normalize).Distinct(StringComparer.Ordinal).ToArray();
+  var clanTags=scope?.ClanTags.Select(Tags.Normalize).Distinct(StringComparer.Ordinal).ToArray();
   var source=db.Snapshots.AsNoTracking().Where(s=>s.Source==options.Mode);
-  if(normalized is not null) source=source.Where(s=>normalized.Contains(s.Tag));
+  if(scope is not null) source=source.Where(s=>(s.Kind=="player" && playerTags!.Contains(s.Tag)) || (s.Kind!="player" && clanTags!.Contains(s.Tag)));
   var keys=await source.Select(s=>new {s.Kind,s.Tag}).Distinct().ToListAsync(ct);
   var rows=new List<Snapshot>();
   foreach(var key in keys) {
@@ -23,7 +26,7 @@ public static class Queries {
    }
   }
   var attemptSource=db.Attempts.AsNoTracking().Where(s=>s.Source==options.Mode);
-  if(normalized is not null) attemptSource=attemptSource.Where(s=>normalized.Contains(s.Tag));
+  if(scope is not null) attemptSource=attemptSource.Where(s=>(s.Kind=="player" && playerTags!.Contains(s.Tag)) || (s.Kind!="player" && clanTags!.Contains(s.Tag)));
   var attempts=includeAttempts?await attemptSource.OrderByDescending(s=>s.At).Take(25).ToListAsync(ct):[];
   var now=DateTimeOffset.UtcNow;
   var dashboard=Dashboard.Build(rows,attempts,options,status,now);

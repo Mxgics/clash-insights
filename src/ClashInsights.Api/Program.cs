@@ -182,9 +182,9 @@ static string SafeReturnUrl(string? value) => !string.IsNullOrWhiteSpace(value) 
 var publicApi = app.MapGroup("/api/public").AllowAnonymous();
 publicApi.MapGet("/dashboard", async (InsightDb db, IOptions<TrackingOptions> options, CancellationToken ct) => {
     var settings = options.Value;
-    var tags = !hosted || settings.Mode == "Demo" ? null : settings.PublicPlayerTags.Concat(settings.PublicClanTags).ToArray();
+    var scope = !hosted || settings.Mode == "Demo" ? null : new Queries.PublicScope(settings.PublicPlayerTags, settings.PublicClanTags);
     var status = settings.Mode == "Demo" ? "Demo mode · no Supercell requests" : "Public observations";
-    return Results.Ok(await Queries.Summary(db, settings, status, ct, tags, includeAttempts: false));
+    return Results.Ok(await Queries.Summary(db, settings, status, ct, scope, includeAttempts: false));
 });
 publicApi.MapGet("/players/{tag}/history", async (string tag, int days, InsightDb db, IOptions<TrackingOptions> options, CancellationToken ct) => {
     if (InvalidHistoryRequest(tag, days)) return Results.BadRequest(new { error = "Use a valid player tag and days=7, 14 or 90." });

@@ -14,13 +14,15 @@ The roster shows relative time and status. The full roster can filter to Quiet a
 
 ## Interpretation and limits
 
-- Fewer than two observations in the current membership spell yield Unavailable. A missing roster or observed departure starts a new spell on return.
+- Fewer than two observations in the current membership spell yield Unavailable. Only an observed roster that excludes the member starts a new spell on return; a snapshot without a roster is skipped.
 - Under three days since a signal is Active. Without a signal, the first three days observed are Joined recently. First observation may reflect tracking starting.
 - From three days to under seven since the last signal or first observation is Quiet. Seven days or more requires seven days of continuous coverage for Inactive. Gaps over twice the collection interval break continuity. Stale rosters cannot establish Quiet or Inactive.
 - Short departures between polls, actions that leave counters unchanged and changes masked by resets are invisible. A signal does not prove a login. An estimate spanning a collection gap has a wider uncertainty interval.
 
 ## Verification
 
-The initial 11 signal cases failed against an empty result, then passed. All 64 service-independent backend tests and 14 Angular tests passed, as did the production build and whitespace check. The isolated PostgreSQL test now checks older roster signals, public player exclusion, tracked-player merging and fresh Demo statuses. Docker Desktop was unavailable, so these database assertions and host-backed Playwright checks remain unverified locally.
+The initial 11 signal cases failed against an empty result, then passed. All 64 service-independent backend tests (65 after the review follow-up) and 14 Angular tests passed, as did the production build and whitespace check. The isolated PostgreSQL test now checks older roster signals, public player exclusion, tracked-player merging and fresh Demo statuses. Docker Desktop was initially unavailable; the review follow-up below records the PostgreSQL run. Host-backed Playwright checks remain unverified locally.
 
 Review follow-up: a clan snapshot without a `memberList` is skipped instead of being read as everyone leaving, so one bad payload no longer resets every member to Joined recently; an observed empty list still ends membership. A change first seen after a collector outage is stamped at the recovery observation, so Last active and Active can overstate recency after downtime. A newly installed collector labels long-standing members Joined recently until three days of history exist.
+
+Final-gate follow-up: the public dashboard scope now keeps player and clan allowlists separate (`Queries.PublicScope`), so a private player whose tag matches a public clan tag is excluded, together with its activity signals; previously one combined tag list was matched without kind. The PostgreSQL test scopes its collector-recovery assertions to Live rows, because the Demo seed it runs earlier is never purged, and gains a tag-collision fixture.

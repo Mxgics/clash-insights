@@ -35,8 +35,11 @@ public class DatabaseTests {
         db.Snapshots.Add(new(){Kind="player",Tag="#P0Y2Q",ObservedAt=now.AddHours(hour),
             Json=JsonSerializer.Serialize(new { warStars=hour==-1 ? 2 : 1 })});
     }
+    // A private player whose tag equals a public clan tag must not be admitted by the clan allowlist.
+    db.Snapshots.Add(new(){Kind="player",Tag="#Q0Y29",ObservedAt=now,Json="{\"name\":\"Private collision\",\"warStars\":9}"});
     await db.SaveChangesAsync();
-    var clanOnly=await Queries.Summary(db,new(){Mode="Live"},"public",default,["#Q0Y29"],false);
+    var clanOnly=await Queries.Summary(db,new(){Mode="Live"},"public",default,new([],["#Q0Y29"]),false);
+    Assert.Empty(clanOnly.Players);
     var activity=Assert.Single(Assert.Single(clanOnly.Clans).Members).Activity;
     Assert.Equal(["donations"],activity.Signals);
     Assert.Equal("Active",activity.Status);
@@ -51,7 +54,7 @@ public class DatabaseTests {
     Assert.Single((await Queries.History(db,"Live","#P0Y28",90,default))!);
     Assert.Empty((await Queries.History(db,"Live","#P0Y28",7,default))!);
     Assert.Equal(30240,(await Queries.History(db,"Live","#P0Y29",90,default))!.Length);
-    var publicSummary=await Queries.Summary(db,new(){Mode="Live"},"public",default,["#P0Y29"],includeAttempts:false);
+    var publicSummary=await Queries.Summary(db,new(){Mode="Live"},"public",default,new(["#P0Y29"],[]),includeAttempts:false);
     Assert.DoesNotContain(publicSummary.Players,player=>player.Tag=="#P0Y28");
     Assert.Contains(publicSummary.Players,player=>player.Tag=="#P0Y29");
     Assert.Empty(publicSummary.Attempts);
@@ -76,9 +79,10 @@ public class DatabaseTests {
    await RunCollector(testConnection,handler,true);
    Assert.Equal(1,handler.Calls); // restart respects database-wide Retry-After
    await using(var db=new InsightDb(dbOptions)) {
-    Assert.False(await db.Snapshots.AnyAsync(s=>s.Tag=="#P0Y2L"));
-    Assert.True(await db.Snapshots.AnyAsync(s=>s.Tag=="#P0Y28"));
-    Assert.Equal("Rate limited",(await db.Attempts.SingleAsync()).Status);
+    // Demo rows seeded above are never purged; the collector assertions concern Live data only.
+    Assert.False(await db.Snapshots.AnyAsync(s=>s.Source=="Live" && s.Tag=="#P0Y2L"));
+    Assert.True(await db.Snapshots.AnyAsync(s=>s.Source=="Live" && s.Tag=="#P0Y28"));
+    Assert.Equal("Rate limited",(await db.Attempts.SingleAsync(a=>a.Source=="Live")).Status);
     Assert.True((await db.Schedules.FindAsync("global"))!.NextEligibleAt>DateTimeOffset.UtcNow.AddMinutes(20));
    }
   } finally {
