@@ -8,6 +8,6 @@ Findings:
 - The collector calls only `players/{tag}`, `clans/{tag}` and `clans/{tag}/currentwar`; nothing uses `/leagues` or `/leaguetiers`.
 - `warLeague` is the Clan War League league and was not affected by the rework.
 
-Change: added `LeagueTierWinsOverLegacyLeagueAndKeepsRankedTierNames`, which pins the precedence and fallback for players and members, and a member with no league staying unavailable. A mutation check swapping the precedence made it fail (`Expected: "Legend League II"`, `Actual: "Legend League"`).
+Change: added `LeagueTierWinsOverLegacyLeagueAndKeepsRankedTierNames`, which pins `leagueTier` precedence and legacy `league` fallback for both players and members, and a member with no league staying unavailable. Two mutation checks made it fail: swapping the precedence (`Expected: "Legend League II"`, `Actual: "Legend League"`) and dropping the member fallback (`Expected: "Champion League II"`, `Actual: null`).
 
 Follow-up: any future season-based feature (season summaries, Clan Games windows) must derive trophy seasons from the 28-day anchor, not calendar months. Donation-counter reset timing under 28-day seasons is undocumented and must be observed, not assumed.
