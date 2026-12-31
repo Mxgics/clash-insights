@@ -82,6 +82,13 @@ public class ActivityTests {
         Assert.Single(Activity.Membership([old,new(now.AddDays(-1),Json("[]")),latest])["A"]);
     }
 
+    [Fact] public void SnapshotWithoutRosterKeepsMembershipHistory() {
+        var now=DateTimeOffset.UtcNow;
+        var roster=Json("""[{"tag":"A","donations":1}]""");
+        var rows=Activity.Membership([new(now.AddHours(-2),roster),new(now.AddHours(-1),Json("null")),new(now,roster)])["A"];
+        Assert.Equal(2,rows.Count);
+    }
+
     [Fact] public void MergeOnlyCurrentSpellAndCombineSimultaneousSignals() {
         var now=DateTimeOffset.UtcNow;
         List<Observation> rows=[new(now.AddHours(-1),Json("""{"trophies":1}""")),new(now,Json("""{"trophies":2}"""))];

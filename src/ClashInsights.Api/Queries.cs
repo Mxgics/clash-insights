@@ -35,10 +35,10 @@ public static class Queries {
   var cutoff=now.AddDays(-14);
   var history=await db.Database.SqlQuery<ActivityRow>($"""
    SELECT "Kind", "Tag", "ObservedAt", (CASE WHEN "Kind"='clan' THEN
-     (SELECT jsonb_agg(jsonb_build_object(
+     CASE WHEN jsonb_typeof("Json"->'memberList')='array' THEN COALESCE((SELECT jsonb_agg(jsonb_build_object(
        'tag',m->'tag','name',m->'name','donations',m->'donations','donationsReceived',m->'donationsReceived',
        'trophies',m->'trophies','builderBaseTrophies',m->'builderBaseTrophies','townHallLevel',m->'townHallLevel'))
-      FROM jsonb_array_elements(CASE WHEN jsonb_typeof("Json"->'memberList')='array' THEN "Json"->'memberList' END) m)
+      FROM jsonb_array_elements("Json"->'memberList') m),'[]'::jsonb) END
    ELSE jsonb_build_object(
      'warStars',"Json"->'warStars','attackWins',"Json"->'attackWins',
      'achievements',(SELECT jsonb_agg(jsonb_build_object('name',a->'name','village',a->'village','value',a->'value'))

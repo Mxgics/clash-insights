@@ -80,9 +80,10 @@ public static class Activity {
     public static Dictionary<string,List<Observation>> Membership(IEnumerable<Observation> snapshots) {
         var members = new Dictionary<string,List<Observation>>();
         foreach (var snapshot in snapshots) {
+            // A snapshot without a roster says nothing about membership; only an observed list (even empty) does.
+            if (snapshot.Data.ValueKind != JsonValueKind.Array) continue;
             var present = new Dictionary<string,List<Observation>>();
-            if (snapshot.Data.ValueKind == JsonValueKind.Array)
-                foreach (var member in snapshot.Data.EnumerateArray()) {
+            foreach (var member in snapshot.Data.EnumerateArray()) {
                     if (Text(member,"tag") is not string tag || present.ContainsKey(tag)) continue;
                     var history = members.GetValueOrDefault(tag) ?? [];
                     history.Add(new(snapshot.At,member));
