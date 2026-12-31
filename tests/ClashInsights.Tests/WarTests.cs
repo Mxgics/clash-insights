@@ -8,12 +8,22 @@ public class WarTests {
     [InlineData("inWar", "20261231T120000.000Z", 32)]
     [InlineData("preparation", "20261231T120000.000Z", 32)]
     [InlineData("inWar", "20261231T130000.000Z", 60)]
-    [InlineData("inWar", "20261231T112900.000Z", 60)]
+    [InlineData("inWar", "20261231T105900.000Z", 60)]
     [InlineData("warEnded", "20261231T120000.000Z", 60)]
     [InlineData("inWar", "invalid", 60)]
     [InlineData("inWar", null, 60)]
     public void NextWarPoll(string state, string? end, int minutes) =>
         Assert.Equal(Now.AddMinutes(minutes), WarTiming.Next(state, end, Now, Now.AddHours(1)));
+
+    [Theory]
+    [InlineData("inWar", "20261231T112900.000Z", 32)]
+    [InlineData("preparation", "20261231T112900.000Z", 32)]
+    public void RecentlyEndedWarRetriesAtClockMinute(string state, string end, int minute) =>
+        Assert.Equal(Now.Date.AddHours(11).AddMinutes(minute), WarTiming.Next(state, end, Now, Now.AddHours(1)).UtcDateTime);
+
+    [Fact]
+    public void RetryCannotDelayNormalPoll() =>
+        Assert.Equal(Now.AddMinutes(1), WarTiming.Next("inWar", "20261231T112900.000Z", Now, Now.AddMinutes(1)));
 
     private static Snapshot War(string json, int minutes = 0) =>
         new() { Kind = "war", Tag = "#P0Y28", Json = json, ObservedAt = Now.AddMinutes(minutes) };
