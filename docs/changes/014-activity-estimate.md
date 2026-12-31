@@ -21,7 +21,7 @@ The roster shows relative time and status. The full roster can filter to Quiet a
 
 ## Verification
 
-The initial 11 signal cases failed against an empty result, then passed. All 64 service-independent backend tests (65 after the review follow-up) and 14 Angular tests passed, as did the production build and whitespace check. The isolated PostgreSQL test now checks older roster signals, public player exclusion, tracked-player merging and fresh Demo statuses. Docker Desktop was initially unavailable; the review follow-up below records the PostgreSQL run. Host-backed Playwright checks remain unverified locally.
+The initial 11 signal cases failed against an empty result, then passed. All 64 service-independent backend tests (65 after the review follow-up) and 14 Angular tests passed, as did the production build and whitespace check. The isolated PostgreSQL test now checks older roster signals, public player exclusion, tracked-player merging and fresh Demo statuses. Docker Desktop was initially unavailable; a later run against a throwaway PostgreSQL 17 container passed all 66 backend tests, 0 failed, including this database test. Host-backed Playwright checks remain unverified locally.
 
 Review follow-up: a clan snapshot without a `memberList` is skipped instead of being read as everyone leaving, so one bad payload no longer resets every member to Joined recently; an observed empty list still ends membership. A change first seen after a collector outage is stamped at the recovery observation, so Last active and Active can overstate recency after downtime. A newly installed collector labels long-standing members Joined recently until three days of history exist.
 
