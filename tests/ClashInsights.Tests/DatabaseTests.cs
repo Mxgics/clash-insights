@@ -54,7 +54,8 @@ public class DatabaseTests {
     Assert.Single((await Queries.History(db,"Live","#P0Y28",90,default))!);
     Assert.Empty((await Queries.History(db,"Live","#P0Y28",7,default))!);
     Assert.Equal(30240,(await Queries.History(db,"Live","#P0Y29",90,default))!.Length);
-    var publicSummary=await Queries.Summary(db,new(){Mode="Live"},"public",default,new(["#P0Y29"],[]),includeAttempts:false);
+    // The private war above shares a tag with an allowlisted player.
+    var publicSummary=await Queries.Summary(db,new(){Mode="Live"},"public",default,new(["#P0Y29","#Q0Y28"],[]),includeAttempts:false);
     Assert.DoesNotContain(publicSummary.Players,player=>player.Tag=="#P0Y28");
     Assert.Contains(publicSummary.Players,player=>player.Tag=="#P0Y29");
     Assert.Empty(publicSummary.Attempts);
@@ -73,6 +74,7 @@ public class DatabaseTests {
     Assert.Equal(true,await ca.ExecuteScalarAsync());Assert.Equal(false,await cb.ExecuteScalarAsync());
     ca.CommandText="SELECT pg_advisory_unlock(739125)";await ca.ExecuteScalarAsync();
    }
+   await CheckWarWake(testConnection);
    var handler=new ThrottledHandler();
    await RunCollector(testConnection,handler,false);
    Assert.Equal(1,handler.Calls);
@@ -82,7 +84,7 @@ public class DatabaseTests {
     // Demo rows seeded above are never purged; the collector assertions concern Live data only.
     Assert.False(await db.Snapshots.AnyAsync(s=>s.Source=="Live" && s.Tag=="#P0Y2L"));
     Assert.True(await db.Snapshots.AnyAsync(s=>s.Source=="Live" && s.Tag=="#P0Y28"));
-    Assert.Equal("Rate limited",(await db.Attempts.SingleAsync(a=>a.Source=="Live")).Status);
+    Assert.Equal("Rate limited",(await db.Attempts.SingleAsync(a=>a.Source=="Live" && a.Kind=="player")).Status);
     Assert.True((await db.Schedules.FindAsync("global"))!.NextEligibleAt>DateTimeOffset.UtcNow.AddMinutes(20));
    }
   } finally {
@@ -90,12 +92,50 @@ public class DatabaseTests {
    await using var drop=new NpgsqlCommand("DROP DATABASE "+name+" WITH (FORCE)",control);await drop.ExecuteNonQueryAsync();
   }
  }
- private static async Task RunCollector(string connection,ThrottledHandler handler,bool restarted) {
+ private static ServiceProvider CollectorServices(string connection,HttpMessageHandler handler) {
   var services=new ServiceCollection();services.AddLogging();
   services.AddSingleton<IConfiguration>(new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string,string?>{{"Clash:ApiToken","test-only"}}).Build());
   services.AddDbContext<InsightDb>(o=>o.UseNpgsql(connection));
   services.AddTransient(p=>new ClashClient(new HttpClient(handler,false){BaseAddress=new Uri("https://fixture.invalid/")},p.GetRequiredService<IConfiguration>()));
-  using var provider=services.BuildServiceProvider();var status=new CollectorStatus();
+  return services.BuildServiceProvider();
+ }
+ private sealed class WarHandler(DateTimeOffset end):HttpMessageHandler {
+  public int WarCalls;
+  protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request,CancellationToken ct) {
+   var json=JsonSerializer.Serialize(new { name="Clan" });
+   if(request.RequestUri!.AbsolutePath.EndsWith("/currentwar")) {
+    WarCalls++;
+    json=JsonSerializer.Serialize(new { state="inWar", endTime=end.ToString("yyyyMMdd'T'HHmmss.fff'Z'") });
+   }
+   return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK){Content=new StringContent(json)});
+  }
+ }
+ private static async Task CheckWarWake(string connection) {
+  var end=DateTimeOffset.FromUnixTimeSeconds(DateTimeOffset.UtcNow.ToUnixTimeSeconds()).AddMinutes(3);
+  using var handler=new WarHandler(end);
+  using var provider=CollectorServices(connection,handler);
+  using var scope=provider.CreateScope();
+  var services=scope.ServiceProvider;
+  var settings=new TrackingOptions{Mode="Live",ClanTags=["#Q0Y28"],IntervalMinutes=60,RequestSpacingMilliseconds=0};
+  using var collector=new Collector(services.GetRequiredService<IServiceScopeFactory>(),Options.Create(settings),new(),services.GetRequiredService<ILogger<Collector>>());
+  var before=DateTimeOffset.UtcNow;
+  var wait=await collector.Collect(services,settings,default);
+  var db=services.GetRequiredService<InsightDb>();
+  var war=await db.Schedules.AsNoTracking().SingleAsync(s=>s.Id=="war:#Q0Y28");
+  Assert.Equal(end.AddMinutes(2),war.NextEligibleAt);
+  Assert.InRange(wait!.Value,war.NextEligibleAt-DateTimeOffset.UtcNow,war.NextEligibleAt-before);
+  await collector.Collect(services,settings,default);
+  Assert.Equal(1,handler.WarCalls);
+  // Simulate reaching the deadline without sleeping for five minutes.
+  db.ChangeTracker.Clear();
+  war.NextEligibleAt=DateTimeOffset.UtcNow;
+  db.Schedules.Update(war);
+  await db.SaveChangesAsync();
+  await collector.Collect(services,settings,default);
+  Assert.Equal(2,handler.WarCalls);
+ }
+ private static async Task RunCollector(string connection,ThrottledHandler handler,bool restarted) {
+  using var provider=CollectorServices(connection,handler);var status=new CollectorStatus();
   using var collector=new Collector(provider.GetRequiredService<IServiceScopeFactory>(),Options.Create(new TrackingOptions{Mode="Live",PlayerTags=["#P0Y28"]}),status,provider.GetRequiredService<ILogger<Collector>>());
   await collector.StartAsync(default);
   using var timeout=new CancellationTokenSource(TimeSpan.FromSeconds(15));

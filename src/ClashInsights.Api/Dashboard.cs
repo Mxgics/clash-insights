@@ -63,6 +63,7 @@ public static class Dashboard {
         foreach (var member in roster.EnumerateArray()) {
             var attacks = Child(member,"attacks");
             if (member.ValueKind != JsonValueKind.Object || attacks.ValueKind is not (JsonValueKind.Array or JsonValueKind.Undefined)) return report;
+            // The official API omits attacks for a member who has not attacked. The roster and limit are still required.
             var used = attacks.ValueKind == JsonValueKind.Array ? attacks.GetArrayLength() : 0;
             if (used > limit.Value) return report;
             members.Add(new(Text(member,"tag"), Text(member,"name"), used, limit.Value - used));

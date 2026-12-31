@@ -113,7 +113,7 @@ Publication completed on 2026-09-25 through passing pull requests into `develop`
 
 - 41 backend tests passed with only PersistentHistoryAndCollectorRecovery excluded. Coverage includes scheduling, latest observations, missing data, incomplete capture and Demo isolation.
 - 13 Angular tests passed across seven files. Production build passed.
-- Docker Desktop engine pipe unavailable. The isolated PostgreSQL test (including new retained war and allowlist assertions) and host-backed Playwright checks remain unverified locally. No Live requests were made.
+- Review run on throwaway PostgreSQL 17 passed all 45 backend tests, including both tag collisions and the collector deadline. Returning the hourly interval failed the five-minute wake assertion. Playwright remains for CI. No Live requests were made.
 
 ## Activity estimates — 2026-12-31
 

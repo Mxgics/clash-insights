@@ -5,9 +5,11 @@ public sealed class Schedule {
 }
 public static class WarTiming {
     public static DateTimeOffset Next(string state, string? endTime, DateTimeOffset now, DateTimeOffset normal) {
-        if (state is ("inWar" or "preparation") && Parse(endTime) is {} end && end > now
-            && end < normal - TimeSpan.FromMinutes(2))
-            return end.AddMinutes(2);
+        if (state is ("inWar" or "preparation") && Parse(endTime) is {} end) {
+            if (end > now && end < normal.AddMinutes(-2)) return end.AddMinutes(2);
+            if (end <= now && now - end < TimeSpan.FromMinutes(30) && now.AddMinutes(2) < normal)
+                return now.AddMinutes(2);
+        }
         return normal;
     }
 

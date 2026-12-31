@@ -3,6 +3,7 @@ using System.Net.Http.Headers;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
+[assembly: System.Runtime.CompilerServices.InternalsVisibleTo("ClashInsights.Tests")]
 namespace ClashInsights.Api;
 
 public sealed record FetchResult(string Status, string? Json = null, TimeSpan? RetryAfter = null);
@@ -71,7 +72,7 @@ public sealed class Collector(IServiceScopeFactory scopes, IOptions<TrackingOpti
             await Task.Delay(wait, stoppingToken);
         }
     }
-    private async Task<TimeSpan?> Collect(IServiceProvider services, TrackingOptions settings, CancellationToken ct) {
+    internal async Task<TimeSpan?> Collect(IServiceProvider services, TrackingOptions settings, CancellationToken ct) {
         var db = services.GetRequiredService<InsightDb>();
         var client = services.GetRequiredService<ClashClient>();
         var config = services.GetRequiredService<IConfiguration>();
