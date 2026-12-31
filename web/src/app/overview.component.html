@@ -76,7 +76,13 @@
               <div class="roster-toolbar"><p>Top donors · current season</p><button class="refresh" (click)="section.set('Clan')">View full roster</button></div>
             } @else {
               <div class="roster-toolbar">
-                <label>Activity<select #activityFilter [value]="quietOnly() ? 'quiet' : 'all'" (change)="quietOnly.set(activityFilter.value === 'quiet')"><option value="all">All members</option><option value="quiet">Quiet or inactive</option></select></label>
+                <label>Activity
+                  <select #activityFilter [value]="memberActivity()" (change)="memberActivity.set(activityFilter.value)">
+                    <option value="all">All members</option>
+                    <option value="quiet">Quiet or inactive</option>
+                    <option value="inactive">Inactive</option>
+                  </select>
+                </label>
                 <label>Find a member<input type="search" placeholder="Name or player tag" [value]="memberSearch()" (input)="searchChanged($event)" /></label>
                 <label>Sort members<select [value]="memberSort()" (change)="sortChanged($event)"><option value="rank">Clan rank</option><option value="donations">Donations: highest first</option><option value="trophies">Trophies: highest first</option><option value="townHall">Town Hall: highest first</option><option value="name">Name: A–Z</option></select></label>
               </div>

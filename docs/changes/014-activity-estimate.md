@@ -8,9 +8,9 @@ The API provides no last-online time. A leader can see changes between saved obs
 
 Summary projects 14 days of stored observations for visible clans and visible tracked players on those rosters. No migration, new collection or upstream request is needed. Each member has an activity object containing lastActiveAt, signals and status. The timestamp is the later observation of the latest changed pair. The actual change occurred between that source’s previous observation and the displayed one. Simultaneous signals are combined.
 
-Clan signals are increases in donations, donations received, trophies or Town Hall level, a name change or either direction of builder base trophy movement. Donation resets and trophy losses alone contribute no signal. Player signals include increases in war stars, attack wins, achievement values and hero or equipment levels. Named items match by name and village. Both observations need a value.
+Clan signals are increases in donations, donations received, trophies or Town Hall level, a name change or any change in Builder Base trophies. Donation resets and Home Village trophy decreases alone contribute no signal. Player signals include increases in war stars, attack wins, achievement values and hero or equipment levels. Named items match by name and village. Both observations need a value.
 
-The roster shows relative time and status. The full roster can filter to Quiet and Inactive alongside search and sorting. Fresh Demo seeds illustrate all five statuses. Existing seeds are unchanged.
+The roster shows relative time and status. The full roster can show all members, Quiet or inactive, or Inactive only alongside search and sorting. Fresh Demo seeds illustrate all five statuses. Existing seeds are unchanged.
 
 ## Interpretation and limits
 

@@ -119,4 +119,5 @@ Publication completed on 2026-09-25 through passing pull requests into `develop`
 
 - 64 backend tests passed with PersistentHistoryAndCollectorRecovery excluded. The 23 new cases cover signal rules, thresholds, gaps, membership and merging.
 - 14 Angular tests passed across seven files, including relative time, unavailable data and Quiet/Inactive filtering. Production build passed.
-- Docker Desktop engine pipe unavailable. PostgreSQL projection, visibility and fresh Demo assertions and host-backed Playwright remain for CI. No Live requests were made.
+- The first throwaway PostgreSQL 17 run passed 66 backend tests with 0 failures, including projection, visibility and fresh Demo assertions.
+- After merging the war fixes, 69 backend tests passed on throwaway PostgreSQL 17 with 0 failures. All 14 Angular tests passed, including switching from Quiet or inactive to Inactive and back to All members. Production build passed. Playwright remains for CI. No Live requests were made.

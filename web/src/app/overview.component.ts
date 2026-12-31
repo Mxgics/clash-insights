@@ -19,7 +19,7 @@ export class Overview {
   readonly selectedTag = signal('');
   readonly memberSearch = signal('');
   readonly memberSort = signal('rank');
-  readonly quietOnly = signal(false);
+  readonly memberActivity = signal('all');
   relativeTime(at: string) {
     const minutes = Math.floor((Date.now() - Date.parse(at)) / 60000);
     if (minutes < 1) return 'Just now';
@@ -58,8 +58,9 @@ export class Overview {
     const preview = this.section() === 'Overview';
     const query = preview ? '' : this.memberSearch().trim().toLowerCase();
     const sort = preview ? 'donations' : this.memberSort();
+    const activity = preview ? 'all' : this.memberActivity();
     const members = clan.members.filter((m) =>
-      (preview || !this.quietOnly() || m.activity?.status === 'Quiet' || m.activity?.status === 'Inactive') &&
+      (activity === 'all' || m.activity?.status === 'Inactive' || (activity === 'quiet' && m.activity?.status === 'Quiet')) &&
       (!query || (m.name + ' ' + m.tag).toLowerCase().includes(query)));
     members.sort((a, b) => {
       if (sort === 'name') return a.name.localeCompare(b.name);

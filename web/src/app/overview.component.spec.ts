@@ -31,12 +31,20 @@ describe('Overview', () => {
     expect(cells[0].textContent).toContain('2h ago');
     expect(cells[3].textContent?.trim()).toBe('Unavailable');
     const filter = el.querySelector<HTMLSelectElement>('option[value="quiet"]')!.closest('select')!;
-    filter.value = 'quiet';
-    filter.dispatchEvent(new Event('change'));
-    fixture.detectChanges();
+    const selectActivity = (value: string) => {
+      filter.value = value;
+      filter.dispatchEvent(new Event('change'));
+      fixture.detectChanges();
+    };
+    selectActivity('quiet');
     expect(el.querySelectorAll('tbody tr')).toHaveLength(2);
     expect(el.querySelector('tbody')?.textContent).toContain('Quiet');
     expect(el.querySelector('tbody')?.textContent).toContain('Inactive');
+    selectActivity('inactive');
+    expect(el.querySelectorAll('tbody tr')).toHaveLength(1);
+    expect(el.querySelector('tbody')?.textContent).toContain('Member 2');
+    selectActivity('all');
+    expect(el.querySelectorAll('tbody tr')).toHaveLength(4);
   });
   it('shows an actionable error without fixture fallback', async () => {
     TestBed.configureTestingModule({
