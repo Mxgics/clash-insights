@@ -33,7 +33,8 @@ public class DatabaseTests {
     var summary=await Queries.Summary(db,new(){Mode="Live"},"test",default);
     var war=Assert.Single(summary.Wars);
     Assert.NotNull(war.Current);
-    Assert.Equal("Final",Assert.Single(war.Recent).Status);
+    // Summary does not age-filter; the Live purge removes rows past retention.
+    Assert.Equal(["Final","Final"],war.Recent.Select(r=>r.Status));
     Assert.Contains(summary.Players,p=>p.Tag=="#P0Y28");
     Assert.Single((await Queries.History(db,"Live","#P0Y28",90,default))!);
     Assert.Empty((await Queries.History(db,"Live","#P0Y28",7,default))!);

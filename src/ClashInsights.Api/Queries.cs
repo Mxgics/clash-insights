@@ -8,14 +8,13 @@ public static class Queries {
   if(normalized is not null) source=source.Where(s=>normalized.Contains(s.Tag));
   var keys=await source.Select(s=>new {s.Kind,s.Tag}).Distinct().ToListAsync(ct);
   var rows=new List<Snapshot>();
-  var cutoff=DateTimeOffset.UtcNow.AddDays(-options.RetentionDays);
   foreach(var key in keys) {
    if (key.Kind=="war") {
-    // Keys already respect the allowlist. Transfer only one full roster per retained war.
+    // Keys already respect the allowlist. Transfer only the latest snapshot per war; Live retention purging bounds the rows.
     rows.AddRange(await db.Snapshots.FromSql($"""
      SELECT DISTINCT ON (COALESCE("Json"->>'preparationStartTime', "Json"->>'endTime'), "Json"->'opponent'->>'tag') *
      FROM "Snapshots"
-     WHERE "Source"={options.Mode} AND "Kind"='war' AND "Tag"={key.Tag} AND "ObservedAt">={cutoff}
+     WHERE "Source"={options.Mode} AND "Kind"='war' AND "Tag"={key.Tag}
      ORDER BY COALESCE("Json"->>'preparationStartTime', "Json"->>'endTime'), "Json"->'opponent'->>'tag', "ObservedAt" DESC
      """).AsNoTracking().ToListAsync(ct));
    } else {
