@@ -115,8 +115,36 @@
             <p class="eyebrow">{{ w.tag }} · {{ w.state === 'preparation' ? 'Preparation day' : w.state === 'inWar' ? 'Battle day' : w.state === 'warEnded' ? 'War ended' : w.state === 'notInWar' ? 'Not currently in war' : w.state }}</p>
             <h2>{{ w.state === 'notInWar' ? 'No active war' : w.opponent === 'Unavailable' ? 'No opponent available' : 'Against ' + w.opponent }}</h2>
             @if (w.state !== 'notInWar' && w.opponent !== 'Unavailable') { <div class="war-score">{{ w.stars ?? '—' }} <span>:</span> {{ w.opponentStars ?? '—' }}</div><p>Stars · {{ w.attacks ?? '—' }} attacks recorded · {{ w.teamSize ?? '—' }} players per side</p> }
+            @if (w.current; as report) {
+              <details open>
+                <summary>Remaining attacks · {{ report.remaining ?? 'Unavailable' }}</summary>
+                @for (member of report.members; track $index) {
+                  @if (member.remaining) {
+                    <p>{{ member.name }} · {{ member.remaining }} remaining ({{ member.used }}/{{ report.attacksPerMember }} used)</p>
+                  }
+                }
+              </details>
+            }
             <p class="subtitle" [class.warning]="stale(w.observedAt)">{{ stale(w.observedAt) ? 'Stale observation' : 'Observed' }} {{ w.observedAt | date: 'd MMM, HH:mm' }}. This is a saved snapshot.</p>
           </section>
+          @for (report of w.recent; track report.observedAt) {
+            <section class="panel">
+              <p class="eyebrow">{{ w.tag }} · {{ report.status }} · Observed {{ report.observedAt | date: 'd MMM y, HH:mm' }}</p>
+              <h2>Against {{ report.opponent }}</h2>
+              @if (report.status === 'Final') {
+                <details>
+                  <summary>Missed attacks · {{ report.remaining ?? 'Unavailable' }}</summary>
+                  @for (member of report.members; track $index) {
+                    @if (member.remaining) {
+                      <p>{{ member.name }} · {{ member.remaining }} missed ({{ member.used }}/{{ report.attacksPerMember }} used)</p>
+                    }
+                  }
+                </details>
+              } @else {
+                <p>Missed attacks · Unavailable. No final observation.</p>
+              }
+            </section>
+          }
         } @empty {
           @if (!privateClans().length) { <section class="panel"><h2>No war data available</h2><p>War observations appear after a successful collection for a configured clan.</p></section> }
         }
