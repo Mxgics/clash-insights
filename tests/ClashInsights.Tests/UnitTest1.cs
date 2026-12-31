@@ -41,6 +41,20 @@ public class BehaviourTests {
         Assert.Equal("Master League I",view.Clans.Single().WarLeague);
         Assert.Null(view.Clans.Single().Members.Single().Donations);
     }
+    [Fact] public void LeagueTierWinsOverLegacyLeagueAndKeepsRankedTierNames() {
+        var at=DateTimeOffset.UtcNow;
+        var view=Dashboard.Build([
+            new(){Kind="player",Tag="#P0Y28",ObservedAt=at,Json="{\"name\":\"Player\",\"leagueTier\":{\"id\":105000036,\"name\":\"Legend League II\"},\"league\":{\"name\":\"Legend League\"}}"},
+            new(){Kind="player",Tag="#P0Y2L",ObservedAt=at,Json="{\"name\":\"Legacy\",\"league\":{\"name\":\"Titan League I\"}}"},
+            new(){Kind="clan",Tag="#P0Y29",ObservedAt=at,Json="{\"name\":\"Clan\",\"memberList\":[{\"tag\":\"#P0Y2Q\",\"name\":\"Ranked\",\"leagueTier\":{\"name\":\"Legend League I\"},\"league\":{\"name\":\"Legend League\"}},{\"tag\":\"#P0Y2R\",\"name\":\"Unranked\"},{\"tag\":\"#P0Y2C\",\"name\":\"LegacyMember\",\"league\":{\"name\":\"Champion League II\"}}]}"}
+        ],[],new(),"test");
+        Assert.Equal("Legend League II",view.Players.Single(p => p.Tag=="#P0Y28").League);
+        Assert.Equal("Titan League I",view.Players.Single(p => p.Tag=="#P0Y2L").League);
+        var members=view.Clans.Single().Members;
+        Assert.Equal("Legend League I",members.Single(m => m.Tag=="#P0Y2Q").League);
+        Assert.Null(members.Single(m => m.Tag=="#P0Y2R").League);
+        Assert.Equal("Champion League II",members.Single(m => m.Tag=="#P0Y2C").League);
+    }
     private sealed class Stub(HttpStatusCode code):HttpMessageHandler {
         public int Calls {get;private set;}
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request,CancellationToken ct) { Calls++;return Task.FromResult(new HttpResponseMessage(code)); }
