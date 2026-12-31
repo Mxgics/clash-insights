@@ -3,6 +3,41 @@ import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting, HttpTestingController } from '@angular/common/http/testing';
 import { Overview } from './overview.component';
 describe('Overview', () => {
+  it('shows estimated activity and filters the roster to quiet and inactive members', async () => {
+    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+    const fixture = TestBed.createComponent(Overview);
+    fixture.componentInstance.section.set('Clan');
+    fixture.detectChanges();
+    TestBed.tick();
+    await Promise.resolve();
+    const http = TestBed.inject(HttpTestingController);
+    http.expectOne('/api/session').flush({ authenticated: false, name: null, loginAvailable: false });
+    TestBed.tick();
+    await Promise.resolve();
+    const members = ['Active', 'Quiet', 'Inactive', 'Unavailable'].map((status, i) => ({
+      name: 'Member ' + i, tag: '#M' + i, role: 'member', trophies: 1, donations: 2,
+      activity: { status, signals: [], lastActiveAt: i ? null : new Date(Date.now() - 7200000).toISOString() },
+    }));
+    http.expectOne('/api/public/dashboard').flush({
+      mode: 'Demo', intervalMinutes: 60, players: [], wars: [], attempts: [],
+      clans: [{ tag: '#C', name: 'Clan', members, rosterAvailable: true, observedAt: new Date().toISOString() }],
+    });
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const el: HTMLElement = fixture.nativeElement;
+    expect(el.querySelector('thead')?.textContent).toContain('Last active');
+    const cells = el.querySelectorAll('tbody td[title]');
+    expect(cells[0].getAttribute('title')).toContain('between observations');
+    expect(cells[0].textContent).toContain('2h ago');
+    expect(cells[3].textContent?.trim()).toBe('Unavailable');
+    const filter = el.querySelector<HTMLSelectElement>('option[value="quiet"]')!.closest('select')!;
+    filter.value = 'quiet';
+    filter.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    expect(el.querySelectorAll('tbody tr')).toHaveLength(2);
+    expect(el.querySelector('tbody')?.textContent).toContain('Quiet');
+    expect(el.querySelector('tbody')?.textContent).toContain('Inactive');
+  });
   it('shows an actionable error without fixture fallback', async () => {
     TestBed.configureTestingModule({
       providers: [provideHttpClient(), provideHttpClientTesting()],

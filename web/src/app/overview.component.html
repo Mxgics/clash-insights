@@ -76,6 +76,7 @@
               <div class="roster-toolbar"><p>Top donors · current season</p><button class="refresh" (click)="section.set('Clan')">View full roster</button></div>
             } @else {
               <div class="roster-toolbar">
+                <label>Activity<select #activityFilter [value]="quietOnly() ? 'quiet' : 'all'" (change)="quietOnly.set(activityFilter.value === 'quiet')"><option value="all">All members</option><option value="quiet">Quiet or inactive</option></select></label>
                 <label>Find a member<input type="search" placeholder="Name or player tag" [value]="memberSearch()" (input)="searchChanged($event)" /></label>
                 <label>Sort members<select [value]="memberSort()" (change)="sortChanged($event)"><option value="rank">Clan rank</option><option value="donations">Donations: highest first</option><option value="trophies">Trophies: highest first</option><option value="townHall">Town Hall: highest first</option><option value="name">Name: A–Z</option></select></label>
               </div>
@@ -83,11 +84,15 @@
             <div class="table-scroll" tabindex="0" [attr.aria-label]="c.name + ' member table'" role="region">
               <table>
                 <caption class="sr-only">{{ c.name }} {{ section() === 'Overview' ? 'top donors' : 'member roster' }}</caption>
-                <thead><tr><th scope="col">Member</th><th scope="col">Role</th><th scope="col" class="numeric">TH</th><th scope="col">League</th><th scope="col" class="numeric">Current trophies</th><th scope="col" class="numeric">Donated</th><th scope="col" class="numeric">Received</th></tr></thead>
+                <thead><tr><th scope="col">Member</th><th scope="col">Last active</th><th scope="col">Role</th><th scope="col" class="numeric">TH</th><th scope="col">League</th><th scope="col" class="numeric">Current trophies</th><th scope="col" class="numeric">Donated</th><th scope="col" class="numeric">Received</th></tr></thead>
                 <tbody>
                   @for (m of members(c); track m.tag) {
-                    <tr><td><strong>{{ m.name }}</strong>@if (watched(m.tag)) { <span class="watch-badge">Watching</span> }<small class="tag">{{ m.tag }}</small></td><td>{{ role(m.role) }}</td><td class="numeric">{{ m.townHall ?? '—' }}</td><td>{{ m.league ?? 'Unavailable' }}</td><td class="numeric">{{ m.trophies === null ? '—' : (m.trophies | number) }}</td><td class="numeric">{{ m.donations === null ? '—' : (m.donations | number) }}</td><td class="numeric">{{ m.received == null ? '—' : (m.received | number) }}</td></tr>
-                  } @empty { <tr><td colspan="7">{{ c.rosterAvailable ? 'No matching members.' : 'Roster unavailable in the latest response.' }}</td></tr> }
+                    <tr><td><strong>{{ m.name }}</strong>@if (watched(m.tag)) { <span class="watch-badge">Watching</span> }<small class="tag">{{ m.tag }}</small></td><td title="Estimated from changes between observations. Activity occurred between the previous snapshot and the one shown.">
+                      @if (m.activity?.lastActiveAt; as at) { {{ relativeTime(at) }} }
+                      @else if (m.activity && m.activity.status !== 'Unavailable') { No signal }
+                      <small class="tag">{{ m.activity?.status ?? 'Unavailable' }}</small>
+                    </td><td>{{ role(m.role) }}</td><td class="numeric">{{ m.townHall ?? '—' }}</td><td>{{ m.league ?? 'Unavailable' }}</td><td class="numeric">{{ m.trophies === null ? '—' : (m.trophies | number) }}</td><td class="numeric">{{ m.donations === null ? '—' : (m.donations | number) }}</td><td class="numeric">{{ m.received == null ? '—' : (m.received | number) }}</td></tr>
+                  } @empty { <tr><td colspan="8">{{ c.rosterAvailable ? 'No matching members.' : 'Roster unavailable in the latest response.' }}</td></tr> }
                 </tbody>
               </table>
             </div>

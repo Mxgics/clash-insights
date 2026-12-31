@@ -1,0 +1,24 @@
+# 014 — Estimated roster activity
+
+## Context
+
+The API provides no last-online time. A leader can see changes between saved observations, but the previous two rosters alone give little context for a quiet week.
+
+## Change
+
+Summary projects 14 days of stored observations for visible clans and visible tracked players on those rosters. No migration, new collection or upstream request is needed. Each member has an activity object containing lastActiveAt, signals and status. The timestamp is the later observation of the latest changed pair. The actual change occurred between that source’s previous observation and the displayed one. Simultaneous signals are combined.
+
+Clan signals are increases in donations, donations received, trophies or Town Hall level, a name change or either direction of builder base trophy movement. Donation resets and trophy losses alone contribute no signal. Player signals include increases in war stars, attack wins, achievement values and hero or equipment levels. Named items match by name and village. Both observations need a value.
+
+The roster shows relative time and status. The full roster can filter to Quiet and Inactive alongside search and sorting. Fresh Demo seeds illustrate all five statuses. Existing seeds are unchanged.
+
+## Interpretation and limits
+
+- Fewer than two observations in the current membership spell yield Unavailable. A missing roster or observed departure starts a new spell on return.
+- Under three days since a signal is Active. Without a signal, the first three days observed are Joined recently. First observation may reflect tracking starting.
+- From three days to under seven since the last signal or first observation is Quiet. Seven days or more requires seven days of continuous coverage for Inactive. Gaps over twice the collection interval break continuity. Stale rosters cannot establish Quiet or Inactive.
+- Short departures between polls, actions that leave counters unchanged and changes masked by resets are invisible. A signal does not prove a login. An estimate spanning a collection gap has a wider uncertainty interval.
+
+## Verification
+
+The initial 11 signal cases failed against an empty result, then passed. All 64 service-independent backend tests and 14 Angular tests passed, as did the production build and whitespace check. The isolated PostgreSQL test now checks older roster signals, public player exclusion, tracked-player merging and fresh Demo statuses. Docker Desktop was unavailable, so these database assertions and host-backed Playwright checks remain unverified locally.

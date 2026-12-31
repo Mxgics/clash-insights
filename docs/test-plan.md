@@ -114,3 +114,9 @@ Publication completed on 2026-09-25 through passing pull requests into `develop`
 - 41 backend tests passed with only PersistentHistoryAndCollectorRecovery excluded. Coverage includes scheduling, latest observations, missing data, incomplete capture and Demo isolation.
 - 13 Angular tests passed across seven files. Production build passed.
 - Docker Desktop engine pipe unavailable. The isolated PostgreSQL test (including new retained war and allowlist assertions) and host-backed Playwright checks remain unverified locally. No Live requests were made.
+
+## Activity estimates — 2026-12-31
+
+- 64 backend tests passed with PersistentHistoryAndCollectorRecovery excluded. The 23 new cases cover signal rules, thresholds, gaps, membership and merging.
+- 14 Angular tests passed across seven files, including relative time, unavailable data and Quiet/Inactive filtering. Production build passed.
+- Docker Desktop engine pipe unavailable. PostgreSQL projection, visibility and fresh Demo assertions and host-backed Playwright remain for CI. No Live requests were made.
